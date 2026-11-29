@@ -31,7 +31,9 @@ export function ProductCustomizer({ product, onBack, onNext }: ProductCustomizer
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const selectedSize = product.sizes.find((s) => s.id === sizeId)!;
+  // Fall back to the first size if the selected one disappears (e.g. admin edit in the same session).
+  // CustomizePage guarantees sizes is non-empty before rendering this component.
+  const selectedSize = product.sizes.find((s) => s.id === sizeId) ?? product.sizes[0];
   const addonTotal = selectedAddonIds.reduce((sum, id) => {
     const addon = product.addons.find((a) => a.id === id);
     return sum + (addon?.price ?? 0);
@@ -66,7 +68,7 @@ export function ProductCustomizer({ product, onBack, onNext }: ProductCustomizer
       : customNotes.trim();
 
     onNext({
-      sizeId,
+      sizeId: selectedSize.id,
       description: formattedDescription,
       referenceImagePreview,
       selectedAddonIds,

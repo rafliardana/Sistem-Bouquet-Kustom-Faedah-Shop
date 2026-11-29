@@ -5,6 +5,7 @@ import { InputField } from "../ui/InputField";
 import { TextareaField } from "../ui/TextareaField";
 import { Loading } from "../../pages/Loading";
 import { listProducts, createProduct, updateProduct, deleteProduct } from "../../lib/api";
+import { useStore } from "../../lib/store";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
 import type { Product, SizeOption, Addon } from "../types";
 
@@ -178,6 +179,7 @@ function ProductForm({ initial, onCancel, onSaved }: { initial: FormState; onCan
 }
 
 export function AdminProducts() {
+  const { upsertProduct, removeProduct } = useStore();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -201,6 +203,7 @@ export function AdminProducts() {
       const exists = prev.some((p) => p.id === saved.id);
       return exists ? prev.map((p) => (p.id === saved.id ? saved : p)) : [...prev, saved];
     });
+    upsertProduct(saved); // keep the storefront catalog cache in sync
     setEditing(null);
   };
 
@@ -209,6 +212,7 @@ export function AdminProducts() {
     try {
       await deleteProduct(id);
       setProducts((prev) => prev.filter((p) => p.id !== id));
+      removeProduct(id);
     } catch (e) {
       console.error("Failed to delete product:", e);
     } finally {

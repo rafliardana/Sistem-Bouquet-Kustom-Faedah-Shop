@@ -42,6 +42,9 @@ export function CheckoutPage() {
   if (!selectedProduct || !pendingCustomization || !profile) return <Loading label="Mengarahkan…" />;
 
   const onPlaceOrder = async (payload: CheckoutPayload) => {
+    if (!selectedProduct.sizes?.some((s) => s.id === pendingCustomization.sizeId)) {
+      throw new Error("Ukuran yang dipilih sudah tidak tersedia. Silakan pilih ulang.");
+    }
     const order = await createOrder({
       productId: selectedProduct.id,
       sizeId: pendingCustomization.sizeId,

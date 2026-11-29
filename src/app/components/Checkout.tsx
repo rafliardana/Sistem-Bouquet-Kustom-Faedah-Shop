@@ -38,17 +38,18 @@ export function Checkout({ product, customization, paymentMethods, onBack, onPla
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const selectedSize = product.sizes.find((s) => s.id === customization.sizeId)!;
+  // The draft can outlive an admin edit in the same session (R-15): never assume the size exists.
+  const selectedSize = (product.sizes ?? []).find((s) => s.id === customization.sizeId);
   const addonTotal = customization.selectedAddonIds.reduce((sum, id) => {
     const addon = product.addons.find((a) => a.id === id);
     return sum + (addon?.price ?? 0);
   }, 0);
-  const flowerPrice = Math.round(product.basePrice * selectedSize.priceMultiplier);
+  const flowerPrice = selectedSize ? Math.round(product.basePrice * selectedSize.priceMultiplier) : 0;
   const totalPrice = flowerPrice + addonTotal;
 
   const selectedPayment = paymentMethods.find((m) => m.id === paymentMethodId);
   const needsProof = selectedPayment?.needsProof ?? false;
-  const isValid = name.trim() && phone.trim() && address.trim() && paymentMethodId && (!needsProof || paymentProofPreview);
+  const isValid = Boolean(selectedSize) && name.trim() && phone.trim() && address.trim() && paymentMethodId && (!needsProof || paymentProofPreview);
 
   const handleProofUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -93,6 +94,22 @@ export function Checkout({ product, customization, paymentMethods, onBack, onPla
       setSubmitting(false);
     }
   };
+
+  if (!selectedSize) {
+    return (
+      <div className="min-h-screen bg-brand-tertiary font-sans flex items-center justify-center p-6">
+        <div role="alert" className="bg-surface-bg rounded-corner-lg p-6 text-center max-w-sm">
+          <h2 className="text-heading text-text-primary mb-1">Ukuran tidak tersedia lagi</h2>
+          <p className="text-label-sm text-text-secondary mb-4">
+            Pilihan ukuran untuk {product.name} baru saja berubah. Silakan pilih ulang sebelum memesan.
+          </p>
+          <Button variant="primary" iconStart={<ArrowLeft size={16} />} onClick={onBack}>
+            Pilih ulang ukuran
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-brand-tertiary font-sans pb-12">
@@ -225,8 +242,8 @@ export function Checkout({ product, customization, paymentMethods, onBack, onPla
                 {customization.selectedAddonIds.length > 0 && (
                   <div className="mt-1">
                     {customization.selectedAddonIds.map((id) => {
-                      const addon = product.addons.find((a) => a.id === id)!;
-                      return <p key={id} className="text-video-title text-text-tertiary">+ {addon.label}</p>;
+                      const addon = product.addons.find((a) => a.id === id);
+                      return addon ? <p key={id} className="text-video-title text-text-tertiary">+ {addon.label}</p> : null;
                     })}
                   </div>
                 )}
