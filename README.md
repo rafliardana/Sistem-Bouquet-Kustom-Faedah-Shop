@@ -51,11 +51,11 @@ Sistem Bouquet Kustom/
 ├── server/                 # Backend Express.js Server
 │   ├── uploads/            # Folder penyimpanan bukti transfer & foto referensi
 │   ├── db.js               # Koneksi & Init Database PostgreSQL
+│   ├── init.sql            # Skema database (DDL) yang dijalankan saat startup
 │   ├── auth.js             # Enkripsi & JWT Middleware
 │   ├── seed.js             # Data awal produk & metode pembayaran
 │   └── server.js           # Endpoint REST API utama
 ├── start_faedah_shop.bat   # Launcher 1-Click untuk Windows
-├── faeda_shop.sql          # Backup/Dump Database PostgreSQL
 ├── CONTEXT_DIAGRAM.md      # Aliran Data Sistem (DFD)
 └── ERD.md                  # Skema Database Relasional
 ```
@@ -65,7 +65,7 @@ Sistem Bouquet Kustom/
 ## ⚡ Cara Menjalankan Aplikasi
 
 ### Persyaratan Awal:
-1.  Pastikan **Node.js** (versi 18+) sudah terinstal.
+1.  **Node.js 22.23.x** — versi ini yang dipakai saat test backend dijalankan.
 2.  Pastikan **PostgreSQL** sudah terinstal dan sedang berjalan di port `5432`.
 3.  Buat database kosong bernama `faedah_shop` di PostgreSQL Anda.
 
@@ -87,6 +87,15 @@ JWT_SECRET=rahasia-jwt-anda-di-sini
 PORT=3001
 UPLOAD_DIR=./uploads
 ```
+
+> ⚠️ `JWT_SECRET` wajib diganti dengan string acak **minimal 32 karakter**. Server memeriksa konfigurasi sebelum menyambung ke database, jadi `npm run dev` akan berhenti bila `JWT_SECRET` atau `DATABASE_URL` masih kosong atau masih berisi nilai contoh. Yang tercetak di terminal:
+>
+> ```
+> ❌ Konfigurasi server tidak valid: <nama key yang bermasalah>
+>    Lihat server/.env.example. Server tidak dijalankan.
+> ```
+>
+> Nama key-nya saja; nilai `JWT_SECRET` atau password tidak pernah ditampilkan.
 
 #### 2. Jalankan Backend Server
 Buka terminal baru, masuk ke direktori server, pasang dependensi, dan jalankan server:
@@ -118,12 +127,15 @@ Saat pertama kali server dijalankan, database akan otomatis diisi dengan data de
 
 ---
 
-## 💾 Import & Export Database
+## 💾 Inisialisasi Database
 
-Jika Anda ingin memulihkan atau memindahkan database, file cadangan database terkompresi SQL telah disediakan di root proyek dengan nama **`faeda_shop.sql`**.
+Skema database ada di **`server/init.sql`** (DDL saja: 4 tabel, tanpa baris data). File ini adalah sumber setup database, bukan cadangan pemulihan akun atau pesanan.
 
-**Cara Import Manual (via Command Line):**
+**Opsi 1 — biarkan server yang membuat tabel.** Saat `server/server.js` dijalankan, urutannya: validasi environment → koneksi pool → membuat folder upload → `init.sql` dieksekusi → seed katalog produk dan metode pembayaran → server listen di port `3001`. Seed bersifat idempoten: bila tabel sudah berisi data, langkah itu dilewati.
+
+**Opsi 2 — jalankan manual dari root proyek** (database `faedah_shop` harus sudah dibuat kosong):
 ```bash
-psql -U postgres -d faedah_shop -f faeda_shop.sql
+psql -U <user_db> -d faedah_shop -v ON_ERROR_STOP=1 -f server/init.sql
 ```
-*(Sesuaikan `-U postgres` dengan nama pengguna database Anda).*
+
+> Catatan: file dump `faeda_shop.sql` sengaja **tidak** disimpan di Git karena memuat baris data asli (akun, pesanan, kontak pelanggan). Bila file itu ada di mesin Anda, file tersebut di-ignore oleh `.gitignore` dan tidak ikut ter-clone. Untuk pindah database, buat dump sendiri dengan `pg_dump` lalu simpan di luar repo.
