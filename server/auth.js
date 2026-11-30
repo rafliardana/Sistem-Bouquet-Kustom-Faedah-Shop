@@ -1,8 +1,25 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
-const JWT_SECRET = process.env.JWT_SECRET || "fallback-secret-change-me";
 const SALT_ROUNDS = 10;
+
+// Set once at startup from the validated config (config.js). There is no fallback secret.
+let jwtSecret = null;
+
+/**
+ * Configure the JWT secret. Must run before tokens are issued or verified.
+ */
+export function configureAuth({ jwtSecret: secret }) {
+  if (typeof secret !== "string" || secret.length < 32) {
+    throw new Error("JWT secret tidak valid");
+  }
+  jwtSecret = secret;
+}
+
+function requireSecret() {
+  if (!jwtSecret) throw new Error("Auth belum dikonfigurasi");
+  return jwtSecret;
+}
 
 /**
  * Hash a plaintext password.
@@ -25,18 +42,18 @@ export async function verifyPassword(password, hash) {
 export function generateToken(user) {
   return jwt.sign(
     { id: user.id, email: user.email, role: user.role },
-    JWT_SECRET,
+    requireSecret(),
     { expiresIn: "7d" }
   );
 }
 
 /**
  * Verify and decode a JWT token.
- * Returns the decoded payload or null if invalid.
+ * Returns the decoded payload, or null if invalid or auth is not configured.
  */
 export function verifyToken(token) {
   try {
-    return jwt.verify(token, JWT_SECRET);
+    return jwt.verify(token, requireSecret());
   } catch {
     return null;
   }

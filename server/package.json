@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch server.js",
     "start": "node server.js",
-    "seed": "node seed.js"
+    "seed": "node seed.js",
+    "test": "node --test test/config.test.js test/http.test.js test/validators.test.js test/uploads.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
